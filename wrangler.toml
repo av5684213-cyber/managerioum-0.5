@@ -1,0 +1,5 @@
+name = "manager-um"
+compatibility_date = "2024-04-03"
+
+[vars]
+# NEXT_PUBLIC_... variables can be added here or via Cloudflare Dashboard

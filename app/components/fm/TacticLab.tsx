@@ -62,10 +62,13 @@ function PlayerMarker({ player, pos, team, onClick, isSelected }: { player: Play
 }
 
 export default function TacticLab({ onClose, squad }: TacticLabProps) {
-  // Component State
+  const { profile } = useFM();
+  const medicalLvl = profile?.stadium_upgrades?.['medical'] || 0;
+
   const [teamA, setTeamA] = useState<string[]>([]);
   const [teamB, setTeamB] = useState<string[]>([]);
   const [insights, setInsights] = useState<string[]>([]);
+  
   const [simResults, setSimResults] = useState<MatchResult[]>([]);
   const [isSimulating, setIsSimulating] = useState(false);
   const [report, setReport] = useState<string | null>(null);
@@ -73,8 +76,6 @@ export default function TacticLab({ onClose, squad }: TacticLabProps) {
   const [swapTarget, setSwapTarget] = useState<{ id: string, team: 'A' | 'B' } | null>(null);
   const [selectingPlayerFor, setSelectingPlayerFor] = useState<{ id: string, team: 'A' | 'B' } | null>(null);
   const [detailPlayer, setDetailPlayer] = useState<Player | null>(null);
-  const [activeTab, setActiveTab] = useState<'control' | 'scenario' | 'history' | 'analysis' | 'splitter'>('control');
-  const [isLoaded, setIsLoaded] = useState(false);
 
   const [settings, setSettings] = useState<LabSettings>({
     weather: 'Sunny',
@@ -86,10 +87,12 @@ export default function TacticLab({ onClose, squad }: TacticLabProps) {
     scenario: undefined
   });
 
-  // Data
-  const { profile } = useFM();
-  const medicalLvl = profile?.stadium_upgrades?.['medical'] || 0;
   const maxPerTeam = squad.length >= 22 ? 11 : 9;
+
+  const [activeTab, setActiveTab] = useState<'control' | 'scenario' | 'history' | 'analysis' | 'splitter'>('control');
+  
+  // Loading state for Firebase
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
