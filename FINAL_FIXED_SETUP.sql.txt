@@ -1,0 +1,86 @@
+-- FINAL CORRECTED DATABASE SETUP
+-- This script fixes UUID vs TEXT incompatibility and sets up all required tables
+
+-- 0. Cleanup
+DROP TABLE IF EXISTS player_career_stats;
+DROP TABLE IF EXISTS fixtures;
+DROP TABLE IF EXISTS league_standings;
+DROP TABLE IF EXISTS seasons;
+DROP TABLE IF EXISTS league_teams;
+DROP TABLE IF EXISTS leagues;
+
+-- 1. Leagues Table
+CREATE TABLE leagues (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    tier INT NOT NULL
+);
+
+INSERT INTO leagues (id, name, tier) VALUES 
+(1, 'Süper Lig', 1),
+(2, '1. Lig', 2),
+(3, '2. Lig', 3),
+(4, '3. Lig', 4);
+
+-- 2. League Teams Table
+CREATE TABLE league_teams (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    league_id INT REFERENCES leagues(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    strength INT DEFAULT 50,
+    is_user_team BOOLEAN DEFAULT false,
+    avg_rating DECIMAL DEFAULT 65.0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 3. Player Career Stats Table (CRITICAL: player_id is TEXT)
+CREATE TABLE player_career_stats (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    player_id TEXT NOT NULL, -- Compatible with players.id
+    season_id TEXT NOT NULL,
+    team_id UUID REFERENCES league_teams(id) ON DELETE SET NULL,
+    team_name TEXT,
+    matches_played INT DEFAULT 0,
+    goals INT DEFAULT 0,
+    assists INT DEFAULT 0,
+    yellow_cards INT DEFAULT 0,
+    red_cards INT DEFAULT 0,
+    fouls INT DEFAULT 0,
+    avg_rating DECIMAL(4,2) DEFAULT 0.00,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable RLS for career stats
+ALTER TABLE player_career_stats ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public access to career stats" ON player_career_stats FOR SELECT USING (true);
+CREATE POLICY "Public insert career stats" ON player_career_stats FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public update career stats" ON player_career_stats FOR UPDATE USING (true);
+
+-- 4. League Standings
+CREATE TABLE league_standings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    league_id INT REFERENCES leagues(id) ON DELETE CASCADE,
+    team_id UUID REFERENCES league_teams(id) ON DELETE CASCADE,
+    season INT DEFAULT 1,
+    played INT DEFAULT 0,
+    won INT DEFAULT 0,
+    drawn INT DEFAULT 0,
+    lost INT DEFAULT 0,
+    goals_for INT DEFAULT 0,
+    goals_against INT DEFAULT 0,
+    goal_diff INT DEFAULT 0,
+    points INT DEFAULT 0,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 5. Population (Süper Lig Only for speed, user can add others)
+INSERT INTO league_teams (league_id, name, strength, avg_rating) VALUES 
+(1, 'Galatasaray', 86, 83.2), (1, 'Fenerbahçe', 85, 82.5), (1, 'Beşiktaş', 83, 80.8), (1, 'Trabzonspor', 81, 79.1),
+(1, 'Başakşehir', 79, 77.5), (1, 'Adana Demirspor', 77, 76.2), (1, 'Kayserispor', 73, 72.8), (1, 'Antalyaspor', 73, 72.5),
+(1, 'Konyaspor', 72, 71.9), (1, 'Sivasspor', 72, 71.6), (1, 'Gaziantep FK', 71, 71.2), (1, 'Ankaragücü', 71, 70.9),
+(1, 'Samsunspor', 70, 70.2), (1, 'Rizespor', 70, 69.9), (1, 'İstanbulspor', 68, 67.6), (1, 'Pendikspor', 68, 67.5),
+(1, 'Fatih Karagümrük', 69, 68.8), (1, 'Hatayspor', 69, 68.5);
+
+-- Initial Standings
+INSERT INTO league_standings (league_id, team_id, season)
+SELECT league_id, id, 1 FROM league_teams;

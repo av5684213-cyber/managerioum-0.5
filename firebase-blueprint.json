@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "lab_sessions": {
+      "title": "Tactic Lab Sessions",
+      "description": "User's saved tactic laboratory configurations",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teamA": { "type": "array", "items": { "type": "string" } },
+        "teamB": { "type": "array", "items": { "type": "string" } },
+        "selectedFormation": { "type": "string" },
+        "settings": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "teamA", "teamB", "updatedAt"]
+    },
+    "lab_results": {
+      "title": "Tactic Lab Results",
+      "description": "History of simulation results",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "formation": { "type": "string" },
+        "winRate": { "type": "number" },
+        "results": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "formation", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/lab_sessions/{userId}": {
+      "schema": "lab_sessions",
+      "description": "The current state of the user's lab"
+    },
+    "/lab_results": {
+      "schema": "lab_results",
+      "description": "History of lab simulations"
+    }
+  }
+}

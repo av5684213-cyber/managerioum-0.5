@@ -1,0 +1,31 @@
+-- CORRECTED SQL FOR CAREER STATS
+-- This ensures types match exactly across the schema.
+
+DROP TABLE IF EXISTS player_career_stats CASCADE;
+
+CREATE TABLE player_career_stats (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  player_id TEXT NOT NULL, -- Matches players(id) which is TEXT
+  season_id TEXT NOT NULL, -- e.g. 'season-1'
+  team_id UUID,            -- Matches profiles(id) or league_teams(id) which are UUID
+  team_name TEXT,
+  matches_played INTEGER DEFAULT 0,
+  goals INTEGER DEFAULT 0,
+  assists INTEGER DEFAULT 0,
+  yellow_cards INTEGER DEFAULT 0,
+  red_cards INTEGER DEFAULT 0,
+  fouls INTEGER DEFAULT 0,
+  avg_rating NUMERIC DEFAULT 6.0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Add valid foreign key to players table
+-- Detail: players.id is TEXT, so player_id MUST be TEXT.
+ALTER TABLE player_career_stats 
+ADD CONSTRAINT player_career_stats_player_id_fkey 
+FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE;
+
+-- Enable RLS for career stats
+ALTER TABLE player_career_stats ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow all on career stats" ON player_career_stats;
+CREATE POLICY "Allow all on career stats" ON player_career_stats FOR ALL USING (true) WITH CHECK (true);

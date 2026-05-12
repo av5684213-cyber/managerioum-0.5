@@ -1,0 +1,58 @@
+================================================================================
+SIYAH BEYAZ FC - FOOTBALL MANAGER TANITIM BELGESI
+================================================================================
+
+Bu belge, oluşturulan futbol menajerlik oyununun temel mekaniklerini, sekmelerini
+ve gelişmiş özelliklerini özetlemektedir.
+
+--------------------------------------------------------------------------------
+1. OYUN SEKMELERI (NAVIGASYON)
+--------------------------------------------------------------------------------
+
+* PROFIL/KARIYER: Menajerin kişisel ilerlemesini, itibarını ve genel istatistiklerini takip ettiği merkez.
+* KADRO (SQUAD): Takımdaki tüm oyuncuların listesi, kondisyonları, mevkileri ve reytingleri. Oyuncuların detaylı kartlarına buradan ulaşılır.
+* TAKTIK LAB: Takımın ana dizilişini (4-4-2, 3-5-2 vb.), oyun tarzını ve özel talimatları belirlediğiniz yer.
+* ANTREMAN (ACADEMY): Genç yeteneklerin gelişimi ve ana kadronun form tutması için kullanılan gelişim merkezi.
+* MALIYE (FINANCE): Kulübün kasasındaki parayı, bilet gelirlerini ve operasyonel masrafları yönetir.
+* GÖZLEMCI (SCOUT): Yeni oyuncular keşfetmek ve transfer piyasasını takip etmek için kullanılır.
+* OPERASYONLAR: Kulüp binasını geliştirme, sponsorluk anlaşmaları ve özel tesis yatırımları.
+* MAÇ GÜNÜ (MATCH DAY): Oyunun kalbi. Canlı maçların yönetildiği ve izlendiği sekme.
+
+--------------------------------------------------------------------------------
+2. MAÇ MOTORU VE STRATEJI ÜSSÜ
+--------------------------------------------------------------------------------
+
+Maç motoru, gerçek zamanlı bir simülasyon sunar ve şu alt modüllere sahiptir:
+
+* CANLI ANLATIM (COMMENTARY): Maçtaki her kritik anın metin tabanlı, atmosferik anlatımı.
+* SAVAŞ VERILERI (STATISTICS): Topla oynama, şut, pas isabeti ve oyuncu performans reytingleri.
+* STRATEJI ÜSSÜ (TACTICS): Maç devam ederken taktiğe müdahale edebileceğiniz merkez. Artık "Taktik Lab" özellikleri doğrudan maç içine entegre edilmiştir.
+  - Maç içinde dizilişi değiştirebilirsiniz.
+  - "Otobüs Çek" ve "Tam Saha Pres" gibi kritik komutları verebilirsiniz (Not: Bu iki komut birbirini dışlar, aynı anda açılamaz).
+  - Oyuncu rollerini (Örn: Kasap, Playmaker, Sprinter) anlık güncelleyebilirsiniz.
+* REPLAY SISTEMI: Son oynanan maçın detaylarını ve simülasyonunu tekrar izlemenizi sağlayan link maç günü ekranında mevcuttur.
+* NOT: 2B Saha (Visualizer) özelliği geçici olarak kaldırılmıştır, ilerideki güncellemelerle tekrar eklenecektir.
+
+--------------------------------------------------------------------------------
+3. TRANSFER MANTIĞI VE KADRO YÖNETIMI
+--------------------------------------------------------------------------------
+
+* OYUNCU REYTINGLERI: Oyuncuların potansiyel ve mevcut yeteneklerine göre belirlenen pazar değerleri.
+* TRANSFER PAZARI: Gözlemci ekibinin getirdiği raporlar doğrultusunda kulüp bütçesine uygun oyuncuları kadroya katma süreci.
+* YEDEK LİSTESİ VE DEĞİŞİKLİKLER: Maç günü "Taktik Üssü" üzerinden yedek kulübesi ile sahadaki oyuncuları drag-drop (sürükle-bırak) veya seçim yöntemiyle değiştirebilirsiniz.
+* KONDISYON VE SAKATLIK: Maç içindeki efor, oyuncuların kondisyonunu etkiler. "Tam Saha Pres" gibi ağır taktikler kondisyonun daha hızlı tükenmesine yol açar.
+
+--------------------------------------------------------------------------------
+4. SON YAPILAN KRITIK GÜNCELLEMELER (KONTROL LISTESI)
+--------------------------------------------------------------------------------
+
+[✔] Taktik sekmesi "Maç Günü -> Strateji Üssü" altına başarıyla taşındı.
+[✔] Maç içindeki taktik değişiklikleri motoru anlık olarak etkiler.
+[✔] "Tam Saha Pres" ve "Otobüs Çek" komutlarının aynı anda seçilmesi engellendi (Karşılıklı Özel).
+[✔] Manuel Simülasyon (Test Modu) hatası giderildi, artık stabil çalışıyor.
+[✔] "Son Maçı Tekrar İzle" özelliği eklendi ve son maça göre dinamik güncelleniyor.
+[✔] Maç motorundaki sonsuz döngü (Maximum update depth) hatası fixlendi.
+
+================================================================================
+İYİ OYUNLAR, MENAJER!
+==================================================================

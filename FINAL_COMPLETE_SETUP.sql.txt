@@ -1,0 +1,262 @@
+-- Siyah Beyaz FM - COMPLETE SUPABASE SETUP (Yerleşke & Lig & Altyapı)
+-- Bu script tüm tabloları sıfırlar ve temiz bir başlangıç yapar.
+-- Hata 1 (Type Mismatch) ve Hata 2 (Drop Dependency) çözümleri içerir.
+
+-- 1. ÖNCE POLİTİKALARI TEMİZLE (Alter işlemlerine izin vermek için)
+DO $$ 
+DECLARE 
+    pol_record RECORD;
+BEGIN
+    FOR pol_record IN (SELECT policyname, tablename, schemaname FROM pg_policies WHERE schemaname = 'public') 
+    LOOP
+        EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I', pol_record.policyname, pol_record.schemaname, pol_record.tablename);
+    END LOOP;
+END $$;
+
+-- 2. TÜM TABLOLARI CASCADE İLE SİL (Bağımlılık hatalarını çözmek için)
+DROP TABLE IF EXISTS profiles CASCADE;
+DROP TABLE IF EXISTS players CASCADE;
+DROP TABLE IF EXISTS transfer_market CASCADE;
+DROP TABLE IF EXISTS matches CASCADE;
+DROP TABLE IF EXISTS match_history CASCADE;
+DROP TABLE IF EXISTS friendly_matches CASCADE;
+DROP TABLE IF EXISTS friendly_queue CASCADE;
+DROP TABLE IF EXISTS watchlist CASCADE;
+DROP TABLE IF EXISTS player_traits CASCADE;
+DROP TABLE IF EXISTS training_assignments CASCADE;
+DROP TABLE IF EXISTS trait_growth_log CASCADE;
+DROP TABLE IF EXISTS leagues CASCADE;
+DROP TABLE IF EXISTS league_teams CASCADE;
+DROP TABLE IF EXISTS seasons CASCADE;
+DROP TABLE IF EXISTS fixtures CASCADE;
+DROP TABLE IF EXISTS league_standings CASCADE;
+DROP TABLE IF EXISTS active_tactics CASCADE;
+DROP TABLE IF EXISTS training_state CASCADE;
+DROP VIEW IF EXISTS watchlist_details CASCADE;
+
+-- 3. PROFILES TABLOSU (Ana Hub - Yerleşke bilgileri burada)
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY DEFAULT auth.uid(),
+  team_name TEXT,
+  manager_name TEXT DEFAULT 'Manager',
+  money BIGINT DEFAULT 100000000,
+  mg_coins BIGINT DEFAULT 250,
+  current_day INTEGER DEFAULT 1,
+  reputation INTEGER DEFAULT 50,
+  level INTEGER DEFAULT 1,
+  xp INTEGER DEFAULT 0,
+  
+  -- Yerleşke (Stadium) Bilgileri
+  stadium_capacity INTEGER DEFAULT 5000,
+  ticket_price INTEGER DEFAULT 20,
+  stadium_upgrades JSONB DEFAULT '{}', -- ID -> Level mapping
+  
+  -- Altyapı (Academy) Bilgileri
+  academy_level INTEGER DEFAULT 1,
+  academy_extra_slots BOOLEAN DEFAULT false,
+  
+  -- İnşaat Durumu (Upgrade Queue)
+  active_upgrade_type TEXT DEFAULT NULL, -- 'stadium' veya 'academy'
+  active_upgrade_id TEXT DEFAULT NULL, -- stadium_matrix id'si
+  active_upgrade_finish_day INTEGER DEFAULT NULL,
+  
+  region TEXT DEFAULT 'tr',
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 4. PLAYERS TABLOSU
+CREATE TABLE players (
+  id TEXT PRIMARY KEY, -- Oyuncu ID'si (Client side generated or text)
+  profile_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  name TEXT,
+  position TEXT,
+  rating INTEGER,
+  potential INTEGER,
+  age INTEGER,
+  height INTEGER,
+  weight INTEGER,
+  nation TEXT DEFAULT 'Turkey',
+  salary BIGINT,
+  personality TEXT,
+  
+  -- Teknik & Fiziksel & Zihinsel (Detaylı Statlar)
+  speed INTEGER DEFAULT 50,
+  power INTEGER DEFAULT 50,
+  passing INTEGER DEFAULT 50,
+  shooting INTEGER DEFAULT 50,
+  defending INTEGER DEFAULT 50,
+  vision INTEGER DEFAULT 50,
+  control INTEGER DEFAULT 50,
+  form INTEGER DEFAULT 50,
+  cond INTEGER DEFAULT 100,
+  
+  -- FM Tarzı TR Statlar (Görsel İçin)
+  klt INTEGER DEFAULT 50, -- Kalite
+  klc INTEGER DEFAULT 10, -- Kalecilik
+  tk INTEGER DEFAULT 50,  -- Top Kapma
+  pas INTEGER DEFAULT 50,
+  sut INTEGER DEFAULT 50,
+  kfa INTEGER DEFAULT 50,
+  hiz INTEGER DEFAULT 50,
+  guc INTEGER DEFAULT 50,
+  alg INTEGER DEFAULT 50,
+  top INTEGER DEFAULT 50,
+
+  -- Zihinsel
+  determination INTEGER DEFAULT 50,
+  concentration INTEGER DEFAULT 50,
+  leadership INTEGER DEFAULT 50,
+  anticipation INTEGER DEFAULT 50,
+  flair INTEGER DEFAULT 50,
+  positioning INTEGER DEFAULT 50,
+  composure INTEGER DEFAULT 50,
+  teamwork INTEGER DEFAULT 50,
+  workrate INTEGER DEFAULT 50,
+  aggression INTEGER DEFAULT 50,
+  bravery INTEGER DEFAULT 50,
+  decisions INTEGER DEFAULT 50,
+  
+  -- Özel Durumlar
+  traits TEXT[] DEFAULT '{}',
+  neg_traits TEXT[] DEFAULT '{}',
+  personality_traits TEXT[] DEFAULT '{}',
+  trait_levels JSONB DEFAULT '{}',
+  
+  market_value BIGINT,
+  scouted BOOLEAN DEFAULT false,
+  team_name TEXT,
+  photo_url TEXT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 5. LİG & FİKSTÜR SİSTEMİ
+CREATE TABLE leagues (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  tier INTEGER NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE league_teams (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  league_id UUID REFERENCES leagues(id) ON DELETE CASCADE,
+  profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL, -- Eğer oyuncu takımıysa
+  name TEXT NOT NULL,
+  color TEXT DEFAULT '#ffffff',
+  strength INTEGER DEFAULT 70,
+  is_npc BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE seasons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  league_id UUID REFERENCES leagues(id) ON DELETE CASCADE,
+  year TEXT NOT NULL,
+  current_tur INTEGER DEFAULT 1,
+  is_finished BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE fixtures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  season_id UUID REFERENCES seasons(id) ON DELETE CASCADE,
+  profile_id UUID REFERENCES profiles(id) ON DELETE CASCADE, -- User'a ait fikstür takibi için
+  league_id UUID REFERENCES leagues(id) ON DELETE CASCADE,
+  tur INTEGER NOT NULL,
+  home_team_id UUID REFERENCES league_teams(id),
+  away_team_id UUID REFERENCES league_teams(id),
+  match_date DATE NOT NULL,
+  match_time TEXT NOT NULL,
+  status TEXT DEFAULT 'scheduled',
+  home_score INTEGER DEFAULT 0,
+  away_score INTEGER DEFAULT 0,
+  match_data JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE league_standings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  season_id UUID REFERENCES seasons(id) ON DELETE CASCADE,
+  team_id UUID REFERENCES league_teams(id) ON DELETE CASCADE,
+  played INTEGER DEFAULT 0,
+  won INTEGER DEFAULT 0,
+  drawn INTEGER DEFAULT 0,
+  lost INTEGER DEFAULT 0,
+  gf INTEGER DEFAULT 0,
+  ga INTEGER DEFAULT 0,
+  points INTEGER DEFAULT 0,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 6. DİĞER TABLOLAR
+CREATE TABLE watchlist (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  player_id TEXT REFERENCES players(id) ON DELETE CASCADE,
+  added_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(user_id, player_id)
+);
+
+CREATE TABLE active_tactics (
+  id UUID PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  formation TEXT DEFAULT '4-4-2',
+  mentality INTEGER DEFAULT 3,
+  intensity TEXT DEFAULT 'normal',
+  tactics_data JSONB DEFAULT '{}',
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE training_state (
+  id UUID PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  assignments JSONB DEFAULT '[]',
+  coach_quality NUMERIC DEFAULT 1.0,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE match_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  home_team TEXT,
+  away_team TEXT,
+  score TEXT,
+  match_data JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- 7. RLS POLİTİKALARI (PERMISSIVE)
+-- Bu bölümde her tablo için read/write hakları verilir.
+
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE players ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fixtures ENABLE ROW LEVEL SECURITY;
+ALTER TABLE league_standings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE watchlist ENABLE ROW LEVEL SECURITY;
+ALTER TABLE active_tactics ENABLE ROW LEVEL SECURITY;
+ALTER TABLE training_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE match_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE leagues ENABLE ROW LEVEL SECURITY;
+ALTER TABLE league_teams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seasons ENABLE ROW LEVEL SECURITY;
+
+-- Basit Politikalar (Herkes kendi verisini yönetebilir, başkalarınınkini görebilir veya tamamen serbest)
+CREATE POLICY "Allow all" ON profiles FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON players FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON fixtures FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON league_standings FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON watchlist FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON active_tactics FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON training_state FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON match_history FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON leagues FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON league_teams FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON seasons FOR ALL USING (true) WITH CHECK (true);
+
+-- 8. INDEXES For Performance
+CREATE INDEX idx_players_profile ON players(profile_id);
+CREATE INDEX idx_fixtures_season ON fixtures(season_id);
+CREATE INDEX idx_standings_season ON league_standings(season_id);
+
+-- BAŞARIYLA TAMAMLANDI.
+-- Şimdi bu SQL'i Supabase Editor'e yapıştırıp çalıştırın.
